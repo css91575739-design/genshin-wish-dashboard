@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/hoyoverse/:path*",
+      "destination": "https://public-operation-hk4e-sg.hoyoverse.com/:path*"
+    }
+  ]
+}
