@@ -77,6 +77,7 @@ export const TRANSLATIONS = {
         kpiNext10Tooltip: ({ rate }) => `다음 10뽑 5성 출현율: ${rate}%`,
         statusGuaranteed: '확정천장',
         statusGuaranteedRadiance: '확정별포',
+        statusTargetGuaranteed: '궤도 확정',
         statusFeaturedGuaranteed: '픽업군 확정',
         statusFiftyFifty: '반천장',
         statusStandard: '상시',
@@ -118,22 +119,23 @@ export const TRANSLATIONS = {
 
         orbitTitle: '신의궤도 카운트',
         orbitGuideTooltip:
-            '반천장으로 나온 픽업 무기 중 원치 않는 무기(궤도)는 아래 5성 획득 기록 카드에서 클릭해 전환할 수 있습니다.',
+            '반천장으로 나온 픽업 무기 중 원치 않는 무기(궤도)는 아래 5성 획득 기록 카드에서 클릭해 전환할 수 있습니다. 상시 픽뚫은 자동으로 픽뚫·궤도로 집계됩니다.',
         orbitTargetWins: '목표무기획득',
-        orbitLoss: '픽뚫',
-        orbitLossTooltip: ({ count }) => `상시 5성 무기 출현 ${count}회`,
-        orbitPath: '궤도',
-        orbitPathTooltip: '픽업 무기 중 원하는 무기가 아닌 비지정 무기 획득 횟수',
+        orbitLoss: '픽뚫·궤도',
+        orbitLossTooltip: ({ count }) =>
+            `상시 5성 무기 출현 ${count}회 (같은 배너 내 지정 무기 확정 / 배너 변경 시 궤도는 초기화되나 다음 5성 픽업 무기군 확정은 이월)`,
+        orbitPath: '궤도 (비지정)',
+        orbitPathTooltip: '픽업 무기 중 원하는 무기가 아닌 비지정 무기 획득 횟수 (배너 변경 시 미이월)',
 
         winRateTitle: '누적승률',
         winRateCharEmptyTooltip:
             '각 반천장 시점의 별빛포착 스택별 실제 확률을 반영한 포아송 이항분포로 승률 운을 계산합니다.',
         winRateWepEmptyTooltip:
-            '확천을 제외한 반천장 시도(반천+궤도+픽뚫) 중 원하는 무기를 뽑은 승률을 37.5%(75%×50%) 기준으로 평가합니다.',
+            '확천을 제외한 반천장 시도 중 원하는 무기를 뽑은 승률을 각 회차 조건(기본 37.5% / 상시 픽뚫 이월 후 픽업군 확정 시 50%) 기준으로 평가합니다.',
         winRateCharSummaryTooltip: ({ expWins, expRate, wins, rankText }) =>
             `포아송 이항분포 분석: 각 반천장 당시 별빛포착 스택 확률을 모두 합산한 기대 승수는 ${expWins}승(${expRate}%)이며, 실제 ${wins}승은 동일 조건 대비 ${rankText}에 해당합니다.`,
         winRateWepSummaryTooltip: ({ attempts, expWins, wins, rankText }) =>
-            `반천장 목표 무기 분석(확천 제외 · 기본 37.5%): 반천장 시도 ${attempts}회 중 기대 ${expWins}회 대비 실제 ${wins}회 성공으로 ${rankText}에 해당합니다.`,
+            `반천장 목표 무기 분석(확천 제외): 반천장 시도 ${attempts}회 중 기대 ${expWins}회 대비 실제 ${wins}회 성공으로 ${rankText}에 해당합니다.`,
         rowHalfWithRadiance: '반천장 승률 (별빛포착 포함)',
         rowHalfWithoutRadiance: '반천장 승률 (별빛포착 미포함)',
         rowHalfLuckPercentile: '반천장 행운 백분위',
@@ -147,7 +149,7 @@ export const TRANSLATIONS = {
         recordPbDetail: ({ expWins, wins }) =>
             `포아송 이항분포 기준 기대 ${expWins}승 vs 실제 ${wins}승`,
         recordWepDetail: ({ attempts, wins, losses }) =>
-            `반천장 시도 ${attempts}회 중 목표 획득 ${wins}회 / 픽뚫·궤도 실패 ${losses}회 (이론 37.5%)`,
+            `반천장 시도 ${attempts}회 중 목표 획득 ${wins}회 / 픽뚫·궤도 실패 ${losses}회`,
         recordWepLuckDetail: ({ attempts, expWins, wins }) =>
             `반천장 ${attempts}회 기준 기대 ${expWins}회 vs 실제 ${wins}회`,
 
@@ -156,17 +158,22 @@ export const TRANSLATIONS = {
         historyCharGuide: ({ halfWin, guaranteed, loss, radiance }) =>
             `반천 ${halfWin} · 확천 ${guaranteed} · 픽뚫 ${loss} · 별포 ${radiance} (당시 6~8스택 반천장 카드를 클릭하면 별포 발동 여부를 수동 수정할 수 있습니다)`,
         historyWepGuide: ({ halfWin, orbit, loss, guaranteed }) =>
-            `반천 ${halfWin} · 궤도 ${orbit} · 픽뚫 ${loss} · 확천 ${guaranteed} (반천 카드를 클릭하면 비지정 '궤도'로 전환할 수 있으며, 궤도 직후 배너가 바뀌면 스택이 미이월되어 '반천'으로 표시됩니다)`,
+            `반천 ${halfWin} · 궤도 ${orbit} · 픽뚫·궤도 ${loss} · 확천 ${guaranteed} (반천 카드를 클릭하면 비지정 '궤도'로 전환됩니다. 같은 배너 내 다음 5성은 '확천'이 되며, 배너가 바뀌면 궤도는 초기화되고 상시 픽뚫·궤도만 픽업군 확정으로 이월됩니다)`,
         historyStdGuide: '최신 획득순으로 정렬됩니다.',
         badgeHalfWin: '반천',
         badgeGuaranteed: '확천',
         badgeLoss: '픽뚫',
+        badgeLossOrbit: '픽뚫·궤도',
         badgeRadiance: '별포',
         badgeOrbit: '궤도',
         orbitBadgeCount: ({ count }) => `궤도 : ${count}회`,
 
         noticeEditBlocked: ({ reason }) => `수정 불가: ${reason}`,
         noticeOrbitSet: ({ name }) => `[${name}] 비지정 픽업 무기로 반영되어 '궤도'로 표시됩니다.`,
+        noticeOrbitSetSameBanner: ({ name }) =>
+            `[${name}] '궤도'로 반영되었습니다. 같은 배너 내 다음 5성은 '확천'으로 전환됩니다.`,
+        noticeOrbitSetDiffBanner: ({ name }) =>
+            `[${name}] '궤도'로 반영되었습니다. 다음 5성은 다른 배너에서 획득해 궤도 스택이 이월되지 않습니다.`,
         noticeOrbitUnset: ({ name }) => `[${name}] 궤도 지정이 해제되어 '반천'으로 복원되었습니다.`,
         noticeRadianceSet: ({ stack }) => `(당시 ${stack}스택) '별포'로 반영되었습니다.`,
         noticeRadianceUnset: ({ stack }) => `(당시 ${stack}스택) 별빛포착 지정이 해제되었습니다.`,
@@ -244,6 +251,7 @@ export const TRANSLATIONS = {
         kpiNext10Tooltip: ({ rate }) => `5★ rate in next 10 pulls: ${rate}%`,
         statusGuaranteed: 'Guaranteed',
         statusGuaranteedRadiance: 'Radiance 100%',
+        statusTargetGuaranteed: 'Charted 100%',
         statusFeaturedGuaranteed: 'Featured 100%',
         statusFiftyFifty: '50/50',
         statusStandard: 'Standard',
@@ -285,22 +293,23 @@ export const TRANSLATIONS = {
 
         orbitTitle: 'Epitomized Path Count',
         orbitGuideTooltip:
-            'Click any 50/50 featured weapon card below to toggle it as an off-target Path weapon.',
+            'Click any 50/50 featured weapon card below to toggle it as an off-target Path weapon. Standard losses automatically count as Loss·Path.',
         orbitTargetWins: 'Target Weapons',
-        orbitLoss: 'Standard Loss',
-        orbitLossTooltip: ({ count }) => `Standard 5★ weapons pulled: ${count}`,
+        orbitLoss: 'Loss·Path',
+        orbitLossTooltip: ({ count }) =>
+            `Standard 5★ weapons pulled: ${count} (100% charted weapon within same banner; across banners Fate Point resets while Featured pool 100% carries over)`,
         orbitPath: 'Path (Off-Target)',
-        orbitPathTooltip: 'Featured weapons pulled that were not your charted target',
+        orbitPathTooltip: 'Featured weapons pulled that were not your charted target (does not carry over across banners)',
 
         winRateTitle: 'Cumulative Win Rate',
         winRateCharEmptyTooltip:
             'Evaluates your 50/50 luck using a Poisson Binomial distribution across historical Radiance stacks.',
         winRateWepEmptyTooltip:
-            'Evaluates non-guaranteed weapon 50/50 attempts against the 37.5% (75% × 50%) target rate.',
+            'Evaluates non-guaranteed weapon 50/50 attempts under each pull’s exact odds (37.5% base, or 50% when Featured pool guarantee carries over after a standard loss).',
         winRateCharSummaryTooltip: ({ expWins, expRate, wins, rankText }) =>
             `Poisson Binomial: Expected ${expWins} wins (${expRate}%) across historical Radiance stacks; actual ${wins} wins places at ${rankText}.`,
         winRateWepSummaryTooltip: ({ attempts, expWins, wins, rankText }) =>
-            `Weapon 50/50 Analysis (excl. guaranteed · 37.5% base): ${wins} target wins out of ${attempts} attempts (expected ${expWins}) places at ${rankText}.`,
+            `Weapon 50/50 Analysis (excl. guaranteed): ${wins} target wins out of ${attempts} attempts (expected ${expWins}) places at ${rankText}.`,
         rowHalfWithRadiance: '50/50 Win Rate (incl. Radiance)',
         rowHalfWithoutRadiance: 'Pure 50/50 Win Rate (excl. Radiance)',
         rowHalfLuckPercentile: '50/50 Luck Percentile',
@@ -314,7 +323,7 @@ export const TRANSLATIONS = {
         recordPbDetail: ({ expWins, wins }) =>
             `Poisson Binomial expected ${expWins} wins vs actual ${wins}`,
         recordWepDetail: ({ attempts, wins, losses }) =>
-            `${wins} target wins / ${losses} losses out of ${attempts} 50/50 attempts (37.5% theory)`,
+            `${wins} target wins / ${losses} losses out of ${attempts} 50/50 attempts`,
         recordWepLuckDetail: ({ attempts, expWins, wins }) =>
             `Expected ${expWins} wins vs actual ${wins} across ${attempts} attempts`,
 
@@ -323,17 +332,22 @@ export const TRANSLATIONS = {
         historyCharGuide: ({ halfWin, guaranteed, loss, radiance }) =>
             `50/50 Win ${halfWin} · Guaranteed ${guaranteed} · Loss ${loss} · Radiance ${radiance} (Click 6–8 stack 50/50 win cards to toggle Radiance)`,
         historyWepGuide: ({ halfWin, orbit, loss, guaranteed }) =>
-            `50/50 Win ${halfWin} · Path ${orbit} · Loss ${loss} · Guaranteed ${guaranteed} (Click 50/50 win cards to toggle off-target Path; resets if banner changes)`,
+            `50/50 Win ${halfWin} · Path ${orbit} · Loss·Path ${loss} · Guaranteed ${guaranteed} (Click 50/50 win cards to toggle off-target Path. Next 5★ in same banner becomes Guaranteed; across banners Fate Point resets while standard Loss·Path carries over Featured pool guarantee)`,
         historyStdGuide: 'Sorted from newest to oldest.',
         badgeHalfWin: '50/50',
         badgeGuaranteed: 'Guar.',
         badgeLoss: 'Loss',
+        badgeLossOrbit: 'Loss·Path',
         badgeRadiance: 'Rad.',
         badgeOrbit: 'Path',
         orbitBadgeCount: ({ count }) => `Path: ${count}`,
 
         noticeEditBlocked: ({ reason }) => `Cannot edit: ${reason}`,
         noticeOrbitSet: ({ name }) => `[${name}] marked as off-target 'Path'.`,
+        noticeOrbitSetSameBanner: ({ name }) =>
+            `[${name}] marked as 'Path'. Next 5★ in the same banner updated to 'Guaranteed'.`,
+        noticeOrbitSetDiffBanner: ({ name }) =>
+            `[${name}] marked as 'Path'. Next 5★ was pulled in a later banner, so Fate Point did not carry over.`,
         noticeOrbitUnset: ({ name }) => `[${name}] restored to '50/50'.`,
         noticeRadianceSet: ({ stack }) => `(Stack ${stack}) marked as Capturing Radiance.`,
         noticeRadianceUnset: ({ stack }) => `(Stack ${stack}) Radiance flag removed.`,
@@ -411,6 +425,7 @@ export const TRANSLATIONS = {
         kpiNext10Tooltip: ({ rate }) => `接下来10抽出五星概率：${rate}%`,
         statusGuaranteed: '大保底',
         statusGuaranteedRadiance: '明光必出',
+        statusTargetGuaranteed: '定轨必出',
         statusFeaturedGuaranteed: 'UP必出',
         statusFiftyFifty: '小保底',
         statusStandard: '常驻',
@@ -452,22 +467,23 @@ export const TRANSLATIONS = {
 
         orbitTitle: '神铸定轨计数',
         orbitGuideTooltip:
-            '小保底抽到的UP武器中若为非定轨武器，可点击下方五星记录卡片切换为“定轨”。',
+            '小保底抽到的UP武器中若为非定轨武器，可点击下方五星记录卡片切换为“定轨”；歪常驻会自动计为“歪·定轨”。',
         orbitTargetWins: '定轨目标获得',
-        orbitLoss: '歪常驻',
-        orbitLossTooltip: ({ count }) => `抽到常驻五星武器 ${count} 次`,
+        orbitLoss: '歪·定轨',
+        orbitLossTooltip: ({ count }) =>
+            `抽到常驻五星武器 ${count} 次（同卡池内下次必出定轨武器；跨卡池定轨值重置，但下次必出UP武器的大保底会继承）`,
         orbitPath: '定轨（歪UP）',
-        orbitPathTooltip: '抽到UP武器但非定轨目标的次数',
+        orbitPathTooltip: '抽到UP武器但非定轨目标的次数（跨卡池不继承）',
 
         winRateTitle: '累计胜率',
         winRateCharEmptyTooltip:
             '结合每次小保底时的捕获明光层数概率，通过泊松二项分布评估您的胜率运气。',
         winRateWepEmptyTooltip:
-            '排除大保底后，按武器小保底定轨概率 37.5%（75%×50%）评估目标武器运气。',
+            '排除大保底后，按每次小保底实际概率（基础 37.5% / 歪常驻继承UP必出时 50%）评估目标武器运气。',
         winRateCharSummaryTooltip: ({ expWins, expRate, wins, rankText }) =>
             `泊松二项分布分析：结合历次明光层数概率的期望胜场为 ${expWins} 次（${expRate}%），实际 ${wins} 次处于同条件${rankText}。`,
         winRateWepSummaryTooltip: ({ attempts, expWins, wins, rankText }) =>
-            `武器小保底分析（不含大保底 · 基准 37.5%）：${attempts} 次小保底中期望 ${expWins} 次，实际命中 ${wins} 次，处于${rankText}。`,
+            `武器小保底分析（不含大保底）：${attempts} 次小保底中期望 ${expWins} 次，实际命中 ${wins} 次，处于${rankText}。`,
         rowHalfWithRadiance: '小保底胜率（含捕获明光）',
         rowHalfWithoutRadiance: '小保底胜率（不含捕获明光）',
         rowHalfLuckPercentile: '小保底运气百分位',
@@ -481,7 +497,7 @@ export const TRANSLATIONS = {
         recordPbDetail: ({ expWins, wins }) =>
             `泊松二项分布期望 ${expWins} 胜 vs 实际 ${wins} 胜`,
         recordWepDetail: ({ attempts, wins, losses }) =>
-            `${attempts} 次小保底中定轨命中 ${wins} 次 / 歪常驻或定轨 ${losses} 次（理论 37.5%）`,
+            `${attempts} 次小保底中定轨命中 ${wins} 次 / 歪常驻或定轨 ${losses} 次`,
         recordWepLuckDetail: ({ attempts, expWins, wins }) =>
             `${attempts} 次小保底期望 ${expWins} 次 vs 实际 ${wins} 次`,
 
@@ -490,17 +506,22 @@ export const TRANSLATIONS = {
         historyCharGuide: ({ halfWin, guaranteed, loss, radiance }) =>
             `小保底 ${halfWin} · 大保底 ${guaranteed} · 歪 ${loss} · 明光 ${radiance}（点击6~8层小保底卡片可手动切换捕获明光）`,
         historyWepGuide: ({ halfWin, orbit, loss, guaranteed }) =>
-            `小保底 ${halfWin} · 定轨 ${orbit} · 歪常驻 ${loss} · 大保底 ${guaranteed}（点击小保底卡片可切换为“定轨”；跨卡池定轨值不继承将显示为小保底）`,
+            `小保底 ${halfWin} · 定轨 ${orbit} · 歪·定轨 ${loss} · 大保底 ${guaranteed}（点击小保底卡片可切换为“定轨”；同卡池内下个五星变为大保底，跨卡池定轨值清零，仅歪常驻的UP必出大保底会继承）`,
         historyStdGuide: '按最新获取时间倒序排列。',
         badgeHalfWin: '小保底',
         badgeGuaranteed: '大保底',
         badgeLoss: '歪',
+        badgeLossOrbit: '歪·定轨',
         badgeRadiance: '明光',
         badgeOrbit: '定轨',
         orbitBadgeCount: ({ count }) => `定轨：${count} 次`,
 
         noticeEditBlocked: ({ reason }) => `无法修改：${reason}`,
         noticeOrbitSet: ({ name }) => `[${name}] 已标记为非定轨武器（定轨）。`,
+        noticeOrbitSetSameBanner: ({ name }) =>
+            `[${name}] 已标记为“定轨”，同卡池内的下一个五星已同步更新为“大保底”。`,
+        noticeOrbitSetDiffBanner: ({ name }) =>
+            `[${name}] 已标记为“定轨”。由于下一个五星在后续卡池抽出，定轨值未继承。`,
         noticeOrbitUnset: ({ name }) => `[${name}] 已恢复为“小保底”。`,
         noticeRadianceSet: ({ stack }) => `（当时 ${stack} 层）已标记为“明光”。`,
         noticeRadianceUnset: ({ stack }) => `（当时 ${stack} 层）已取消捕获明光标记。`,
@@ -578,6 +599,7 @@ export const TRANSLATIONS = {
         kpiNext10Tooltip: ({ rate }) => `次の10連での★5出現率：${rate}%`,
         statusGuaranteed: '確定天井',
         statusGuaranteedRadiance: '明光確定',
+        statusTargetGuaranteed: '軌定確定',
         statusFeaturedGuaranteed: 'PU確定',
         statusFiftyFifty: '仮天井(50%)',
         statusStandard: '恒常',
@@ -619,22 +641,23 @@ export const TRANSLATIONS = {
 
         orbitTitle: '神鋳軌定カウント',
         orbitGuideTooltip:
-            '仮天井で獲得したPU武器のうち目当て以外の武器（軌定）は、下の★5履歴カードをクリックして切り替えられます。',
+            '仮天井で獲得したPU武器のうち目当て以外の武器（軌定）は、下の★5履歴カードをクリックして切り替えられます。恒常すり抜けは自動で「すり抜·軌定」として集計されます。',
         orbitTargetWins: '目標武器獲得',
-        orbitLoss: 'すり抜け',
-        orbitLossTooltip: ({ count }) => `恒常★5武器の出現回数：${count}回`,
+        orbitLoss: 'すり抜·軌定',
+        orbitLossTooltip: ({ count }) =>
+            `恒常★5武器の出現回数：${count}回（同バナー内は指定武器確定。バナー変更時は命定値がリセットされますが、次の★5でのPU武器確定は引き継がれます）`,
         orbitPath: '軌定（PUすり抜け）',
-        orbitPathTooltip: 'ピックアップ武器のうち指定外だった回数',
+        orbitPathTooltip: 'ピックアップ武器のうち指定外だった回数（バナー変更時は引き継ぎなし）',
 
         winRateTitle: '累計勝率',
         winRateCharEmptyTooltip:
             '各仮天井時点での掴みし明光カウント別確率を反映したポアソン二項分布で勝率運を算出します。',
         winRateWepEmptyTooltip:
-            '確定天井を除いた仮天井試行のうち、目標武器を引いた勝率を37.5%(75%×50%)基準で評価します。',
+            '確定天井を除いた仮天井試行のうち、各回の確率条件（基本37.5% / 恒常すり抜け引継後のPU確定時は50%）で目標武器を引いた勝率を評価します。',
         winRateCharSummaryTooltip: ({ expWins, expRate, wins, rankText }) =>
             `ポアソン二項分布分析：各仮天井時の明光確率を合算した期待勝利数は ${expWins}勝(${expRate}%)で、実際 ${wins}勝は同条件で${rankText}に相当します。`,
         winRateWepSummaryTooltip: ({ attempts, expWins, wins, rankText }) =>
-            `武器仮天井分析（確定除外 · 基準37.5%）：仮天井 ${attempts}回中 期待 ${expWins}回に対し実際 ${wins}回成功で${rankText}に相当します。`,
+            `武器仮天井分析（確定除外）：仮天井 ${attempts}回中 期待 ${expWins}回に対し実際 ${wins}回成功で${rankText}に相当します。`,
         rowHalfWithRadiance: '仮天井勝率（掴みし明光込み）',
         rowHalfWithoutRadiance: '仮天井勝率（掴みし明光除外）',
         rowHalfLuckPercentile: '仮天井 幸運パーセンタイル',
@@ -648,7 +671,7 @@ export const TRANSLATIONS = {
         recordPbDetail: ({ expWins, wins }) =>
             `ポアソン二項分布基準 期待 ${expWins}勝 vs 実際 ${wins}勝`,
         recordWepDetail: ({ attempts, wins, losses }) =>
-            `仮天井 ${attempts}回中 目標獲得 ${wins}回 / すり抜け·軌定 ${losses}回（理論 37.5%）`,
+            `仮天井 ${attempts}回中 目標獲得 ${wins}回 / すり抜け·軌定 ${losses}回`,
         recordWepLuckDetail: ({ attempts, expWins, wins }) =>
             `仮天井 ${attempts}回基準 期待 ${expWins}回 vs 実際 ${wins}回`,
 
@@ -657,17 +680,22 @@ export const TRANSLATIONS = {
         historyCharGuide: ({ halfWin, guaranteed, loss, radiance }) =>
             `仮天井 ${halfWin} · 確定 ${guaranteed} · すり抜け ${loss} · 明光 ${radiance}（当時6〜8重の仮天井カードをクリックすると明光発動を手動切替できます）`,
         historyWepGuide: ({ halfWin, orbit, loss, guaranteed }) =>
-            `仮天井 ${halfWin} · 軌定 ${orbit} · すり抜け ${loss} · 確定 ${guaranteed}（仮天井カードをクリックすると指定外「軌定」に切替可能。バナー変更時は命定値が引き継がれないため「仮天井」と表示されます）`,
+            `仮天井 ${halfWin} · 軌定 ${orbit} · すり抜·軌定 ${loss} · 確定 ${guaranteed}（仮天井カードをクリックすると指定外「軌定」に切替可能。同バナー内の次★5は「確定」になり、バナー変更時は命定値がリセットされ恒常すり抜けのPU確定のみ引き継がれます）`,
         historyStdGuide: '最新の獲得順に表示されます。',
         badgeHalfWin: '仮天井',
         badgeGuaranteed: '確定',
         badgeLoss: 'すり抜',
+        badgeLossOrbit: 'すり抜·軌定',
         badgeRadiance: '明光',
         badgeOrbit: '軌定',
         orbitBadgeCount: ({ count }) => `軌定 : ${count}回`,
 
         noticeEditBlocked: ({ reason }) => `変更不可：${reason}`,
         noticeOrbitSet: ({ name }) => `[${name}] を指定外武器「軌定」として反映しました。`,
+        noticeOrbitSetSameBanner: ({ name }) =>
+            `[${name}] を「軌定」として反映しました。同バナー内の次の★5が「確定」に更新されました。`,
+        noticeOrbitSetDiffBanner: ({ name }) =>
+            `[${name}] を「軌定」として反映しました。次の★5は別バナーのため命定値は引き継がれません。`,
         noticeOrbitUnset: ({ name }) => `[${name}] の軌定指定を解除し「仮天井」に戻しました。`,
         noticeRadianceSet: ({ stack }) => `（当時 ${stack}重）「明光」として反映しました。`,
         noticeRadianceUnset: ({ stack }) => `（当時 ${stack}重）掴みし明光の指定を解除しました。`,

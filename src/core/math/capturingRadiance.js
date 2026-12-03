@@ -1,16 +1,9 @@
-import { RADIANCE_RELEASE_TIMESTAMP, RADIANCE_STACK_B_CONFIG } from '../constants/gachaRules.js';
+import {
+    RADIANCE_RELEASE_TIMESTAMP,
+    RADIANCE_STACK_B_CONFIG,
+    getWeaponBannerPhaseId,
+} from '../constants/gachaRules.js';
 import { getSinglePull5StarRate, getNext10Pulls5StarRate } from './pmfCalculator.js';
-
-function getWeaponBannerKey(item) {
-    const raw =
-        item?.bannerName ??
-        item?.banner ??
-        item?.poolName ??
-        item?.gachaBanner ??
-        item?.bannerTitle ??
-        '';
-    return String(raw).trim();
-}
 
 /**
  * 캐릭터 이벤트 기원: 수치 B(0~9스택) 및 수동 별포 연쇄 추적 + 회차별 반천장 확률 벡터 산출
@@ -225,11 +218,11 @@ export function analyzeCharacterProbabilityState(
 }
 
 /**
- * 무기 이벤트 기원:
- * - 태그: '반천' | '궤도' | '픽뚫' | '확천'
- * - '반천'으로 기록된 항목은 클릭하여 '궤도'(원하는 무기가 아닌 비지정 획득)로 전환 가능
- * - '픽뚫' 또는 '궤도' 다음 5성 무기는 확정 상태이나, '궤도' 직후 배너가 바뀌면 궤도 스택 미이월로 '반천' 처리
- * - 목표 무기 반천장 행운은 확천을 제외한 반천장 시도(반천+궤도+픽뚫) 중 반천장 목표 획득 수를 37.5%(75%×50%) 기준으로 평가
+ * 무기 이벤트 기원 상태 분석:
+ * - '픽뚫·궤도' (상시 5성): 궤도 스택 1 + 픽업군 확정. 같은 배너 내 다음 5성은 '확천', 배너 변경 시 궤도는 초기화되나 픽업군 확정은 이월되어 다음 5성은 무조건 이벤트 무기(반천/궤도 선택 가능).
+ * - '궤도' (비지정 이벤트 무기): 궤도 스택 1. 같은 배너 내 다음 5성은 '확천', 배너 변경 시 궤도 스택 미이월로 일반 '반천' 복귀.
+ * - '반천': 원하는 픽업 무기 획득 (클릭 시 '궤도'로 토글 가능)
+ * - '확천': 이전 궤도 스택이 같은 배너 내에서 발동되어 지정 무기를 확정한 경우
  */
 export function analyzeWeaponProbabilityState(
     allWeaponWishes = [],
@@ -248,8 +241,11 @@ export function analyzeWeaponProbabilityState(
     const nextPull5StarRate = getSinglePull5StarRate('weapon', currentPity5);
     const next10Pulls5StarRate = getNext10Pulls5StarRate('weapon', currentPity5);
 
-    let guaranteedFromLoss = false;
-    let pendingOrbitBanner = null; // { active: true, bannerKey: string }
+    // 상태 변수
+    let fatePointActive = false;          // 현재 배너 내 궤도 스택 1 보유 여부
+    let fatePointPhaseId = '';            // 궤도 스택이 쌓인 배너 회차 ID
+    let featuredPoolGuaranteed = false;   // 상시 픽뚫로 인한 픽업군(75%->100%) 확정 이월 여부
+
     let rawFeaturedWeapons = 0;
     let standardLosses = 0;
     let orbitCount = 0;
@@ -257,104 +253,118 @@ export function analyzeWeaponProbabilityState(
     let halfPityTargetWins = 0;
     let halfPityAttempts = 0;
 
+    const attemptProbs = [];
     const validManualOrbitIds = [];
 
     const taggedStar5List = star5List.map((item, idx) => {
         const itemKey = String(item.uid || item.id || `${item.time}_${item.name}_${idx}`);
-        const bannerKey = getWeaponBannerKey(item);
+        const phaseId = getWeaponBannerPhaseId(item.time);
 
-        // 1. 이전 픽뚫로 인한 확정 상태
-        if (guaranteedFromLoss) {
-            guaranteedFromLoss = false;
-            pendingOrbitBanner = null;
+        // 배너가 변경되었는지 확인 (둘 다 유효한 회차 ID가 있고 서로 다르면 배너 변경)
+        if (fatePointActive && fatePointPhaseId && phaseId && fatePointPhaseId !== phaseId) {
+            // 배너가 바뀌면 궤도 스택은 0으로 초기화됨 (단, featuredPoolGuaranteed는 이월 유지!)
+            fatePointActive = false;
+            fatePointPhaseId = '';
+        }
+
+        // 1. 같은 배너 내에서 궤도 스택이 살아있는 경우 -> 무조건 지정 목표 무기('확천')
+        if (fatePointActive) {
+            fatePointActive = false;
+            fatePointPhaseId = '';
+            featuredPoolGuaranteed = false;
             guaranteedCount += 1;
             if (item.isFeatured) rawFeaturedWeapons += 1;
 
             return {
                 ...item,
                 itemKey,
+                phaseId,
                 pullOutcome: '확천',
                 canToggleOrbit: false,
-                blockReason: '이전 픽뚫로 인한 확정천장(확천) 무기 기록은 수정할 수 없습니다.',
+                blockReason: '같은 배너의 이전 궤도 스택으로 지정 무기가 확정된 기록은 수정할 수 없습니다.',
             };
         }
 
-        // 2. 이전 궤도(비지정 픽업) 다음 5성 무기: 배너가 같으면 확천, 배너가 바뀌면 궤도 스택 미이월로 반천
-        if (pendingOrbitBanner?.active) {
-            const prevBanner = pendingOrbitBanner.bannerKey;
-            const isDifferentBanner =
-                Boolean(prevBanner) && Boolean(bannerKey) && prevBanner !== bannerKey;
-            pendingOrbitBanner = null;
-
-            if (isDifferentBanner) {
-                if (item.isStandard) {
-                    standardLosses += 1;
-                    halfPityAttempts += 1;
-                    guaranteedFromLoss = true;
-                    return {
-                        ...item,
-                        itemKey,
-                        pullOutcome: '픽뚫',
-                        canToggleOrbit: false,
-                        blockReason: '이전 배너의 궤도 스택이 초기화되어 새 배너에서 반천장 진행 중 픽뚫이 발생했습니다.',
-                    };
-                }
-
-                rawFeaturedWeapons += 1;
-                const canToggle = Boolean(item.isFeatured);
-                const isManualOrbit = canToggle && manualOrbitSet.has(itemKey);
-
-                if (isManualOrbit) {
-                    validManualOrbitIds.push(itemKey);
-                    orbitCount += 1;
-                    halfPityAttempts += 1;
-                    pendingOrbitBanner = { active: true, bannerKey };
-                    return {
-                        ...item,
-                        itemKey,
-                        pullOutcome: '궤도',
-                        canToggleOrbit: true,
-                        blockReason: '',
-                    };
-                }
-
-                halfPityTargetWins += 1;
+        // 2. 배너가 바뀌어 궤도는 초기화되었으나, 직전 상시 픽뚫로 픽업군 확정이 이월된 경우 (이벤트 무기 A/B 중 50% 확률)
+        if (featuredPoolGuaranteed) {
+            // 예외 방어: 기록 누락 등으로 상시가 또 찍힌 경우
+            if (item.isStandard) {
+                standardLosses += 1;
                 halfPityAttempts += 1;
+                attemptProbs.push(0.375);
+                fatePointActive = true;
+                fatePointPhaseId = phaseId;
+                featuredPoolGuaranteed = true;
+
                 return {
                     ...item,
                     itemKey,
-                    pullOutcome: '반천',
-                    canToggleOrbit: canToggle,
-                    blockReason: canToggle
-                        ? ''
-                        : '원하는 픽업 무기가 아닌 경우에만 궤도로 전환할 수 있습니다.',
+                    phaseId,
+                    pullOutcome: '픽뚫·궤도',
+                    canToggleOrbit: false,
+                    blockReason: '상시 픽뚫 기록은 자동으로 픽뚫·궤도로 분류되며 수동 전환할 수 없습니다.',
                 };
             }
 
-            guaranteedCount += 1;
-            if (item.isFeatured) rawFeaturedWeapons += 1;
+            rawFeaturedWeapons += 1;
+            const canToggle = Boolean(item.isFeatured);
+            const isManualOrbit = canToggle && manualOrbitSet.has(itemKey);
+
+            // 픽업군 확정 상태에서 이벤트 무기를 뽑았으므로 기존 픽업군 확정 이월은 소모됨
+            featuredPoolGuaranteed = false;
+
+            if (isManualOrbit) {
+                validManualOrbitIds.push(itemKey);
+                orbitCount += 1;
+                halfPityAttempts += 1;
+                attemptProbs.push(0.5); // 픽업군 확정 상태에서의 목표 확률 50%
+                fatePointActive = true;
+                fatePointPhaseId = phaseId;
+
+                return {
+                    ...item,
+                    itemKey,
+                    phaseId,
+                    pullOutcome: '궤도',
+                    canToggleOrbit: true,
+                    fromCarriedGuarantee: true,
+                    blockReason: '',
+                };
+            }
+
+            halfPityTargetWins += 1;
+            halfPityAttempts += 1;
+            attemptProbs.push(0.5); // 픽업군 확정 상태에서의 목표 확률 50%
 
             return {
                 ...item,
                 itemKey,
-                pullOutcome: '확천',
-                canToggleOrbit: false,
-                blockReason: '이전 궤도 스택으로 확정 획득한 무기 기록은 수정할 수 없습니다.',
+                phaseId,
+                pullOutcome: '반천',
+                canToggleOrbit: canToggle,
+                fromCarriedGuarantee: true,
+                blockReason: canToggle
+                    ? ''
+                    : '원하는 픽업 무기가 아닌 경우에만 궤도로 전환할 수 있습니다.',
             };
         }
 
-        // 3. 일반 반천장 구간
+        // 3. 일반 반천장 구간 (목표 37.5% / 비지정 픽업 37.5% / 상시 25%)
         if (item.isStandard) {
             standardLosses += 1;
             halfPityAttempts += 1;
-            guaranteedFromLoss = true;
+            attemptProbs.push(0.375);
+            fatePointActive = true;
+            fatePointPhaseId = phaseId;
+            featuredPoolGuaranteed = true;
 
             return {
                 ...item,
                 itemKey,
-                pullOutcome: '픽뚫',
+                phaseId,
+                pullOutcome: '픽뚫·궤도',
                 canToggleOrbit: false,
-                blockReason: '상시 픽뚫 기록은 궤도로 변경할 수 없습니다.',
+                blockReason: '상시 픽뚫 기록은 자동으로 픽뚫·궤도로 분류되며 수동 전환할 수 없습니다.',
             };
         }
 
@@ -367,11 +377,14 @@ export function analyzeWeaponProbabilityState(
             validManualOrbitIds.push(itemKey);
             orbitCount += 1;
             halfPityAttempts += 1;
-            pendingOrbitBanner = { active: true, bannerKey };
+            attemptProbs.push(0.375);
+            fatePointActive = true;
+            fatePointPhaseId = phaseId;
 
             return {
                 ...item,
                 itemKey,
+                phaseId,
                 pullOutcome: '궤도',
                 canToggleOrbit: true,
                 blockReason: '',
@@ -380,10 +393,12 @@ export function analyzeWeaponProbabilityState(
 
         halfPityTargetWins += 1;
         halfPityAttempts += 1;
+        attemptProbs.push(0.375);
 
         return {
             ...item,
             itemKey,
+            phaseId,
             pullOutcome: '반천',
             canToggleOrbit: canToggle,
             blockReason: canToggle
@@ -402,24 +417,30 @@ export function analyzeWeaponProbabilityState(
         ? halfPityTargetWins
         : Math.max(0, halfPityTargetWins - effectiveOffset);
 
-    const adjustedHalfPityAttempts = hasManualOrbitRecords
-        ? halfPityAttempts
-        : halfPityAttempts;
-
     const totalLosses = standardLosses + effectiveOffset;
     const targetWins = Math.max(0, rawFeaturedWeapons - effectiveOffset);
 
-    const isFeaturedWeaponGuaranteed =
-        guaranteedFromLoss || Boolean(pendingOrbitBanner?.active);
-    const nextTargetWeaponRate = isFeaturedWeaponGuaranteed ? 0.5 : 0.375;
+    // 현재 시점(Date.now()) 기준으로 마지막 5성 이후 배너가 바뀌었는지 판별
+    const currentPhaseId = getWeaponBannerPhaseId(Date.now());
+    const isSameCurrentBanner =
+        fatePointActive &&
+        (!fatePointPhaseId || !currentPhaseId || fatePointPhaseId === currentPhaseId);
 
-    const TARGET_WEAPON_BASE_RATE = 0.375;
-    const attemptProbs = new Array(adjustedHalfPityAttempts).fill(TARGET_WEAPON_BASE_RATE);
+    const isTargetWeaponGuaranteed = isSameCurrentBanner;
+    const isFeaturedPoolGuaranteed = isTargetWeaponGuaranteed || featuredPoolGuaranteed;
+    const isFeaturedWeaponGuaranteed = isFeaturedPoolGuaranteed;
+    const nextTargetWeaponRate = isTargetWeaponGuaranteed
+        ? 1.0
+        : isFeaturedPoolGuaranteed
+            ? 0.5
+            : 0.375;
 
     return {
         currentPity5,
         nextPull5StarRate,
         next10Pulls5StarRate,
+        isTargetWeaponGuaranteed,
+        isFeaturedPoolGuaranteed,
         isFeaturedWeaponGuaranteed,
         nextTargetWeaponRate,
         rawFeaturedWeapons,
@@ -429,8 +450,8 @@ export function analyzeWeaponProbabilityState(
         targetWins,
         totalLosses,
         halfPityTargetWins: adjustedHalfPityTargetWins,
-        halfPityAttempts: adjustedHalfPityAttempts,
-        totalAttempts: adjustedHalfPityAttempts,
+        halfPityAttempts,
+        totalAttempts: halfPityAttempts,
         attemptProbs,
         taggedStar5List,
         validManualOrbitIds,

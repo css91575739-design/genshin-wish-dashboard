@@ -356,7 +356,7 @@ export function Star5HistoryList({
             else if (item.pullOutcome === '궤도') acc.orbit += 1;
             else if (item.pullOutcome === '반천') acc.halfWin += 1;
             else if (item.pullOutcome === '확천') acc.guaranteed += 1;
-            else if (item.pullOutcome === '픽뚫') acc.loss += 1;
+            else if (item.pullOutcome === '픽뚫' || item.pullOutcome === '픽뚫·궤도') acc.loss += 1;
             return acc;
         },
         { radiance: 0, orbit: 0, halfWin: 0, guaranteed: 0, loss: 0 }
@@ -378,6 +378,11 @@ export function Star5HistoryList({
 
     const getOutcomeBadge = (outcome) => {
         switch (outcome) {
+            case '픽뚫·궤도':
+                return {
+                    label: t('badgeLossOrbit'),
+                    cls: 'bg-gradient-to-r from-rose-500/20 to-amber-500/20 text-rose-200 border-rose-400/40',
+                };
             case '픽뚫':
                 return {
                     label: t('badgeLoss'),

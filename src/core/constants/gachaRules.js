@@ -67,3 +67,76 @@ export const RADIANCE_STACK_B_CONFIG = {
         9: 1.00,  // 100% 확정 발동
     },
 };
+
+// 원신 무기 기원 배너 회차 판별용 기준 시각 (KST 기준)
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const SPECIAL_WEAPON_PHASE_STARTS = [
+    new Date('2020-09-28T07:00:00+09:00').getTime(), // 1.0-1
+    new Date('2020-10-20T19:00:00+09:00').getTime(), // 1.0-2
+    new Date('2020-11-11T07:00:00+09:00').getTime(), // 1.1-1
+    new Date('2020-12-01T19:00:00+09:00').getTime(), // 1.1-2
+    new Date('2020-12-23T07:00:00+09:00').getTime(), // 1.2-1
+    new Date('2021-01-12T19:00:00+09:00').getTime(), // 1.2-2
+    new Date('2021-02-03T07:00:00+09:00').getTime(), // 1.3-1
+    new Date('2021-02-17T19:00:00+09:00').getTime(), // 1.3-2 (해등절 3배너)
+    new Date('2021-03-02T19:00:00+09:00').getTime(), // 1.3-3
+    new Date('2021-03-17T07:00:00+09:00').getTime(), // 1.4-1
+    new Date('2021-04-06T19:00:00+09:00').getTime(), // 1.4-2
+    new Date('2021-04-28T07:00:00+09:00').getTime(), // 1.5-1
+    new Date('2021-05-18T19:00:00+09:00').getTime(), // 1.5-2
+    new Date('2021-06-09T07:00:00+09:00').getTime(), // 1.6-1
+    new Date('2021-06-29T19:00:00+09:00').getTime(), // 1.6-2
+    new Date('2021-07-21T07:00:00+09:00').getTime(), // 2.0-1
+    new Date('2021-08-10T19:00:00+09:00').getTime(), // 2.0-2
+    new Date('2021-09-01T07:00:00+09:00').getTime(), // 2.1-1
+    new Date('2021-09-21T19:00:00+09:00').getTime(), // 2.1-2
+    new Date('2021-10-13T07:00:00+09:00').getTime(), // 2.2-1
+    new Date('2021-11-02T19:00:00+09:00').getTime(), // 2.2-2
+    new Date('2021-11-24T07:00:00+09:00').getTime(), // 2.3-1
+    new Date('2021-12-14T19:00:00+09:00').getTime(), // 2.3-2
+    new Date('2022-01-05T07:00:00+09:00').getTime(), // 2.4-1
+    new Date('2022-01-25T19:00:00+09:00').getTime(), // 2.4-2
+    new Date('2022-02-16T07:00:00+09:00').getTime(), // 2.5-1
+    new Date('2022-03-08T19:00:00+09:00').getTime(), // 2.5-2
+    new Date('2022-03-30T07:00:00+09:00').getTime(), // 2.6-1
+    new Date('2022-04-19T19:00:00+09:00').getTime(), // 2.6-2 (연장 회차)
+    new Date('2022-05-31T07:00:00+09:00').getTime(), // 2.7-1
+    new Date('2022-06-21T19:00:00+09:00').getTime(), // 2.7-2
+    new Date('2022-07-13T07:00:00+09:00').getTime(), // 2.8-1
+    new Date('2022-08-02T19:00:00+09:00').getTime(), // 2.8-2
+    new Date('2022-08-24T07:00:00+09:00').getTime(), // 3.0-1 (5주 단축 패치)
+    new Date('2022-09-09T19:00:00+09:00').getTime(), // 3.0-2
+    new Date('2022-09-28T07:00:00+09:00').getTime(), // 3.1-1
+    new Date('2022-10-14T19:00:00+09:00').getTime(), // 3.1-2
+    new Date('2022-11-02T07:00:00+09:00').getTime(), // 3.2-1
+    new Date('2022-11-18T19:00:00+09:00').getTime(), // 3.2-2
+];
+
+// 3.3 버전 이후는 42일(전반 20.5일 + 후반 21.5일) 주기로 고정 운영
+const REGULAR_CYCLE_ANCHOR_3_3 = new Date('2022-12-07T07:00:00+09:00').getTime();
+
+/**
+ * 뽑기 시각(문자열 또는 timestamp)으로부터 무기 기원 배너 회차 고유 키를 반환
+ */
+export function getWeaponBannerPhaseId(timeInput) {
+    const ts = typeof timeInput === 'number' ? timeInput : new Date(timeInput).getTime();
+    if (Number.isNaN(ts)) return '';
+
+    if (ts >= REGULAR_CYCLE_ANCHOR_3_3) {
+        const elapsedDays = (ts - REGULAR_CYCLE_ANCHOR_3_3) / MS_PER_DAY;
+        const patchIndex = Math.floor(elapsedDays / 42);
+        const dayInPatch = elapsedDays - patchIndex * 42;
+        const phase = dayInPatch < 20.5 ? 1 : 2;
+        return `reg_${patchIndex}_${phase}`;
+    }
+
+    let matchedIdx = 0;
+    for (let i = 0; i < SPECIAL_WEAPON_PHASE_STARTS.length; i++) {
+        if (ts >= SPECIAL_WEAPON_PHASE_STARTS[i]) {
+            matchedIdx = i;
+        } else {
+            break;
+        }
+    }
+    return `pre_${matchedIdx}`;
+}

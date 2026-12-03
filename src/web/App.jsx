@@ -3,28 +3,28 @@ import {
     loadDashboardData,
     saveDashboardData,
     resetDashboardData,
-} from '../core/storage/wishRepository.js';
-import * as deduplicator from '../core/parser/deduplicator.js';
+} from '../../core/storage/wishRepository.js';
+import * as deduplicator from '../../core/parser/deduplicator.js';
 import {
     analyzeCharacterProbabilityState,
     analyzeWeaponProbabilityState,
-} from '../core/math/capturingRadiance.js';
+} from '../../core/math/capturingRadiance.js';
 import {
     compute5StarDistribution,
     getNext10Pulls5StarRate,
-} from '../core/math/pmfCalculator.js';
-import { evaluateNormalLuck } from '../core/math/normalDist.js';
-import { evaluatePoissonBinomialLuck } from '../core/math/meanReversion.js';
-import { useLanguage } from './i18n/LanguageContext.jsx';
-import ImportModal from './components/ImportModal.jsx';
-import LuckNormalChart from './components/LuckNormalChart.jsx';
-import InfoTooltip from './components/InfoTooltip.jsx';
+} from '../../core/math/pmfCalculator.js';
+import { evaluateNormalLuck } from '../../core/math/normalDist.js';
+import { evaluatePoissonBinomialLuck } from '../../core/math/meanReversion.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
+import ImportModal from '../components/ImportModal.jsx';
+import LuckNormalChart from '../components/LuckNormalChart.jsx';
+import InfoTooltip from '../components/InfoTooltip.jsx';
 import {
     CapturingRadianceCard,
     WeaponCalibrationCard,
     MeanReversionCard,
     Star5HistoryList,
-} from './components/AnalysisCards.jsx';
+} from '../components/AnalysisCards.jsx';
 
 function mergeCategoryWishes(existing = [], incoming = [], category) {
     if (typeof deduplicator.mergeWishLists === 'function') {
@@ -217,13 +217,32 @@ export default function App() {
                     weaponLossOffset: simulated.orbitCount,
                 });
 
+                // 방금 토글한 5성 바로 다음 5성이 같은 배너여서 '확천'으로 전환됐는지, 배너가 달라 미이월됐는지 확인
+                let noticeText = exists
+                    ? t('noticeOrbitUnset', { name: item.name })
+                    : t('noticeOrbitSet', { name: item.name });
+
+                if (!exists) {
+                    const toggledIdx = simulated.taggedStar5List.findIndex(
+                        (entry) => entry.itemKey === item.itemKey
+                    );
+                    const nextStar5 =
+                        toggledIdx >= 0 ? simulated.taggedStar5List[toggledIdx + 1] : null;
+
+                    if (nextStar5) {
+                        if (nextStar5.pullOutcome === '확천') {
+                            noticeText = t('noticeOrbitSetSameBanner', { name: item.name });
+                        } else {
+                            noticeText = t('noticeOrbitSetDiffBanner', { name: item.name });
+                        }
+                    }
+                }
+
                 setCardNotice({
                     itemKey: item.itemKey,
                     type: 'success',
                     placement,
-                    text: exists
-                        ? t('noticeOrbitUnset', { name: item.name })
-                        : t('noticeOrbitSet', { name: item.name }),
+                    text: noticeText,
                 });
 
                 return normalizeLoadedState(saved);
@@ -396,9 +415,11 @@ export default function App() {
                 star5Count: wepStar5.length,
                 currentPity5: wepProbState.currentPity5,
                 hardPity5: 80,
-                pityStatusLabel: wepProbState.isFeaturedWeaponGuaranteed
-                    ? t('statusFeaturedGuaranteed')
-                    : t('statusFiftyFifty'),
+                pityStatusLabel: wepProbState.isTargetWeaponGuaranteed
+                    ? t('statusTargetGuaranteed')
+                    : wepProbState.isFeaturedPoolGuaranteed
+                        ? t('statusFeaturedGuaranteed')
+                        : t('statusFiftyFifty'),
                 isGuaranteedStatus: wepProbState.isFeaturedWeaponGuaranteed,
                 next10Pulls5StarRate: wepProbState.next10Pulls5StarRate,
                 avgPer5Star: wepStar5.length > 0 ? wepWishes.length / wepStar5.length : 0,
