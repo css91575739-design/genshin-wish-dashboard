@@ -87,7 +87,8 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                 throw new Error('Excel parser function not found in excelParser.js');
             }
 
-            const parsedData = await parseFn(file);
+            const arrayBuffer = await file.arrayBuffer();
+            const parsedData = await parseFn(arrayBuffer);
             const normalized = parsedData?.wishes ? parsedData.wishes : parsedData;
             onImportSuccess(normalized, 'excel');
             onClose();
@@ -126,7 +127,7 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                             setActiveTab('url');
                             setErrorMsg('');
                         }}
-                        className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
+                        className={`flex-1 rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-sm ${
                             activeTab === 'url'
                                 ? 'bg-[#4e7cff] text-white shadow'
                                 : 'text-slate-400 hover:text-slate-200'
@@ -140,7 +141,7 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                             setActiveTab('excel');
                             setErrorMsg('');
                         }}
-                        className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
+                        className={`flex-1 rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-sm ${
                             activeTab === 'excel'
                                 ? 'bg-[#4e7cff] text-white shadow'
                                 : 'text-slate-400 hover:text-slate-200'
@@ -154,9 +155,9 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                     <form onSubmit={handleUrlSubmit} className="space-y-5">
                         {/* Step 1: 서버 선택 */}
                         <div className="flex items-start gap-3.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
-                1
-              </span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
+                                1
+                            </span>
                             <div className="flex-1">
                                 <label className="block text-sm font-medium text-slate-200">
                                     {t('modalStep1Server')}
@@ -175,13 +176,13 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
 
                         {/* Step 2: FAQ 토글 */}
                         <div className="flex items-start gap-3.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
-                2
-              </span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
+                                2
+                            </span>
                             <div className="flex-1">
-                <span className="block text-sm font-medium text-slate-200">
-                  {t('modalStep2Guide')}
-                </span>
+                                <span className="block text-sm font-medium text-slate-200">
+                                    {t('modalStep2Guide')}
+                                </span>
                                 <button
                                     type="button"
                                     onClick={() => setShowFaq((prev) => !prev)}
@@ -205,34 +206,34 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                         {/* Step 3 ~ 5: 인게임 안내 */}
                         <div className="space-y-3 text-sm text-slate-200">
                             <div className="flex items-center gap-3.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold">
-                  3
-                </span>
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold">
+                                    3
+                                </span>
                                 <span>{t('modalStep3')}</span>
                             </div>
                             <div className="flex items-center gap-3.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold">
-                  4
-                </span>
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold">
+                                    4
+                                </span>
                                 <span>{t('modalStep4')}</span>
                             </div>
                             <div className="flex items-center gap-3.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold">
-                  5
-                </span>
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold">
+                                    5
+                                </span>
                                 <span>
-                  {t('modalStep5Before')}
+                                    {t('modalStep5Before')}
                                     <strong>{t('modalStep5Bold')}</strong>
                                     {t('modalStep5After')}
-                </span>
+                                </span>
                             </div>
                         </div>
 
                         {/* Step 6: PowerShell 스크립트 복사 */}
                         <div className="flex items-start gap-3.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
-                6
-              </span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
+                                6
+                            </span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm font-medium text-slate-200">
                                     {t('modalStep6Before')}
@@ -257,9 +258,9 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
 
                         {/* Step 7: URL 붙여넣기 & 제출 */}
                         <div className="flex items-start gap-3.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
-                7
-              </span>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-500 text-xs font-bold text-slate-200">
+                                7
+                            </span>
                             <div className="flex-1">
                                 <label className="block text-sm font-medium text-slate-200">
                                     {t('modalStep7Label')}
@@ -281,10 +282,10 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                                 <div className="flex items-center justify-between font-semibold">
                                     <span>⏳ {t('modalProgressFetching', { label: progress.label })}</span>
                                     <span>
-                    {progress.page > 0
-                        ? t('modalProgressPage', { page: progress.page, count: progress.count })
-                        : ''}
-                  </span>
+                                        {progress.page > 0
+                                            ? t('modalProgressPage', { page: progress.page, count: progress.count })
+                                            : ''}
+                                    </span>
                                 </div>
                             </div>
                         )}
@@ -316,7 +317,7 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                         </div>
                     </form>
                 ) : (
-                    /* Paimon.moe 엑셀 파일 업로드 탭 */
+                    /* Paimon.moe 엑셀 파일 업로드 탭 (PC 및 모바일 공용) */
                     <div className="space-y-4">
                         <div className="rounded-xl border border-dashed border-[#3f486b] bg-[#151824] p-8 text-center">
                             <p className="text-sm font-semibold text-slate-200">{t('modalExcelTitle')}</p>
@@ -325,7 +326,7 @@ export default function ImportModal({ isOpen, onClose, onImportSuccess }) {
                                 {isLoading ? t('modalExcelAnalyzingBtn') : t('modalExcelBtn')}
                                 <input
                                     type="file"
-                                    accept=".xlsx,.xls"
+                                    accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                                     onChange={handleExcelUpload}
                                     disabled={isLoading}
                                     className="hidden"

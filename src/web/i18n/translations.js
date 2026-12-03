@@ -20,9 +20,9 @@ export const TRANSLATIONS = {
         sourceExcel: '엑셀 파일',
 
         // ImportModal & FAQ
-        modalTitle: '기원 기록 제출 (PC 전용)',
+        modalTitle: '기원 기록 제출',
         modalSubtitle: '수집된 데이터는 브라우저 로컬에만 저장되며, 기존 기록과 중복 없이 자동 병합됩니다.',
-        modalTabUrl: 'PC PowerShell URL 연동',
+        modalTabUrl: 'PowerShell URL 연동 (PC 전용)',
         modalTabExcel: 'Paimon.moe 엑셀 (.xlsx) 가져오기',
         modalStep1Server: '서버를 선택하세요:',
         modalStep2Guide: '작동 원리 및 안내',
@@ -194,9 +194,9 @@ export const TRANSLATIONS = {
         sourceUrl: 'URL Sync',
         sourceExcel: 'Excel File',
 
-        modalTitle: 'Import Wish History (PC Only)',
+        modalTitle: 'Import Wish History',
         modalSubtitle: 'All imported data is stored locally in your browser and automatically merged without duplicates.',
-        modalTabUrl: 'PC PowerShell URL Sync',
+        modalTabUrl: 'PowerShell URL Sync (PC Only)',
         modalTabExcel: 'Import Paimon.moe Excel (.xlsx)',
         modalStep1Server: 'Select your server:',
         modalStep2Guide: 'How It Works & FAQ',
@@ -368,9 +368,9 @@ export const TRANSLATIONS = {
         sourceUrl: '链接导入',
         sourceExcel: 'Excel 文件',
 
-        modalTitle: '导入抽卡记录（仅限 PC）',
+        modalTitle: '导入抽卡记录',
         modalSubtitle: '收集的数据仅保存在本地浏览器中，并会自动去重合并到现有记录。',
-        modalTabUrl: 'PC PowerShell 链接获取',
+        modalTabUrl: 'PowerShell 链接获取（仅限 PC）',
         modalTabExcel: '导入 Paimon.moe Excel (.xlsx)',
         modalStep1Server: '请选择服务器：',
         modalStep2Guide: '运行原理与常见问题',
@@ -542,9 +542,9 @@ export const TRANSLATIONS = {
         sourceUrl: 'URL連携',
         sourceExcel: 'Excelファイル',
 
-        modalTitle: '祈願履歴の取り込み（PC専用）',
+        modalTitle: '祈願履歴の取り込み',
         modalSubtitle: '取得したデータはブラウザのローカルにのみ保存され、重複なく自動統合されます。',
-        modalTabUrl: 'PC PowerShell URL連携',
+        modalTabUrl: 'PowerShell URL連携（PC専用）',
         modalTabExcel: 'Paimon.moe Excel (.xlsx) 読込',
         modalStep1Server: 'サーバーを選択してください：',
         modalStep2Guide: '仕組みとよくある質問',

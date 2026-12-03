@@ -8,10 +8,17 @@ const SHEET_MAP = {
 };
 
 /**
- * 페이몬 모에 엑셀(.xlsx) ArrayBuffer를 파싱하여 배너별 표준 기원 배열로 반환
+ * 페이몬 모에 엑셀(.xlsx) File, Blob, ArrayBuffer, Uint8Array를 파싱하여 배너별 표준 기원 배열로 반환
  */
-export function parsePaimonMoeExcel(arrayBuffer) {
-    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+export async function parsePaimonMoeExcel(input) {
+    let rawBuffer = input;
+    if (input && typeof input.arrayBuffer === 'function') {
+        rawBuffer = await input.arrayBuffer();
+    }
+
+    const data = rawBuffer instanceof ArrayBuffer ? new Uint8Array(rawBuffer) : rawBuffer;
+    const workbook = XLSX.read(data, { type: 'array' });
+
     const result = {
         character: [],
         weapon: [],
@@ -29,11 +36,12 @@ export function parsePaimonMoeExcel(arrayBuffer) {
     return result;
 }
 
+export const parsePaimonExcelFile = parsePaimonMoeExcel;
+
 /**
  * 시트 행 데이터를 시간순(오래된 순 -> 최신 순)으로 정렬하고 스택/픽뚫 여부를 계산
  */
 export function normalizeWishRows(rows, category) {
-    // 엑셀 원본이 시간순 정렬되어 있으나, 안전을 위해 index를 보조 키로 유지하며 시간순 정렬
     const mapped = rows
         .map((row, idx) => {
             const rarity = Number(row['⭐'] ?? row['Rarity'] ?? row['Rank'] ?? 3);
@@ -58,39 +66,47 @@ export function normalizeWishRows(rows, category) {
         })
         .filter((item) => item.name && item.time);
 
-    // 시간 오름차순 정렬 (동일 타임스탬프인 10연차는 originalIndex 순서 유지)
     mapped.sort((a, b) => {
         const timeDiff = new Date(a.time).getTime() - new Date(b.time).getTime();
         return timeDiff !== 0 ? timeDiff : a.originalIndex - b.originalIndex;
     });
 
-    // 5성/4성 스택 재검증 및 픽업 여부 태깅
     let pity5 = 0;
     let pity4 = 0;
+    let hasSeen5 = false;
+    let hasSeen4 = false;
+    const timestampOccurrenceMap = new Map();
 
-    return mapped.map((item, idx) => {
+    return mapped.map((item) => {
         pity5 += 1;
         pity4 += 1;
 
-        const computedPity = item.pity > 0 ? item.pity : (item.rarity === 5 ? pity5 : item.rarity === 4 ? pity4 : 1);
-        const isStandard = item.rarity === 5 ? isStandard5Star(item.name, category) : false;
+        const occKey = `${category}|${item.time}|${item.name.toLowerCase()}|${item.rarity}`;
+        const occIndex = (timestampOccurrenceMap.get(occKey) || 0) + 1;
+        timestampOccurrenceMap.set(occKey, occIndex);
 
+        let computedPity = 1;
         if (item.rarity === 5) {
+            computedPity = !hasSeen5 && item.pity > pity5 ? item.pity : pity5;
             pity5 = 0;
+            hasSeen5 = true;
         } else if (item.rarity === 4) {
+            computedPity = !hasSeen4 && item.pity > pity4 ? item.pity : pity4;
             pity4 = 0;
+            hasSeen4 = true;
         }
 
+        const isStandard = item.rarity === 5 ? isStandard5Star(item.name, category) : false;
+
         return {
-            // 중복 제거용 고유 식별 키
-            uid: `${category}|${item.time}|${item.name}|${item.rarity}|${item.rollNum || idx}`,
+            uid: `${category}|${item.time}|${item.name.toLowerCase()}|${item.rarity}|${occIndex}`,
             category,
             type: item.type,
             name: item.name,
             time: item.time,
             rarity: item.rarity,
             pity: computedPity,
-            rollNum: item.rollNum || idx + 1,
+            rollNum: item.rollNum,
             banner: item.banner,
             isStandard,
             isFeatured: item.rarity === 5 ? !isStandard : false,

@@ -31,39 +31,9 @@ function mergeCategoryWishes(existing = [], incoming = [], category) {
         return deduplicator.mergeWishLists(existing, incoming, category);
     }
     if (typeof deduplicator.deduplicateWishes === 'function') {
-        return deduplicator.deduplicateWishes([...existing, ...incoming]);
+        return deduplicator.deduplicateWishes([...existing, ...incoming], category);
     }
-
-    const map = new Map();
-    [...existing, ...incoming].forEach((item, idx) => {
-        const fallbackKey = `${item.time || ''}_${item.name || ''}_${item.rarity || ''}_${idx}`;
-        const key = item.uid ? String(item.uid) : item.id ? String(item.id) : fallbackKey;
-        if (!map.has(key)) {
-            map.set(key, { ...item, uid: key, category });
-        }
-    });
-
-    const sorted = Array.from(map.values()).sort((a, b) => {
-        const tA = new Date(a.time).getTime();
-        const tB = new Date(b.time).getTime();
-        if (!Number.isNaN(tA) && !Number.isNaN(tB) && tA !== tB) return tA - tB;
-        return String(a.id || a.uid || '').localeCompare(String(b.id || b.uid || ''));
-    });
-
-    let pity5 = 0;
-    let pity4 = 0;
-    return sorted.map((item) => {
-        pity5 += 1;
-        pity4 += 1;
-        const rarity = Number(item.rarity);
-        const updated = {
-            ...item,
-            pity: rarity === 5 ? pity5 : rarity === 4 ? pity4 : 1,
-        };
-        if (rarity === 5) pity5 = 0;
-        if (rarity === 4) pity4 = 0;
-        return updated;
-    });
+    return [...existing, ...incoming];
 }
 
 function normalizeLoadedState(raw) {
@@ -217,7 +187,6 @@ export default function App() {
                     weaponLossOffset: simulated.orbitCount,
                 });
 
-                // 방금 토글한 5성 바로 다음 5성이 같은 배너여서 '확천'으로 전환됐는지, 배너가 달라 미이월됐는지 확인
                 let noticeText = exists
                     ? t('noticeOrbitUnset', { name: item.name })
                     : t('noticeOrbitSet', { name: item.name });
