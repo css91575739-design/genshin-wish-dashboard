@@ -3,28 +3,28 @@ import {
     loadDashboardData,
     saveDashboardData,
     resetDashboardData,
-} from '../../core/storage/wishRepository.js';
-import * as deduplicator from '../../core/parser/deduplicator.js';
+} from '../core/storage/wishRepository.js';
+import * as deduplicator from '../core/parser/deduplicator.js';
 import {
     analyzeCharacterProbabilityState,
     analyzeWeaponProbabilityState,
-} from '../../core/math/capturingRadiance.js';
+} from '../core/math/capturingRadiance.js';
 import {
     compute5StarDistribution,
     getNext10Pulls5StarRate,
-} from '../../core/math/pmfCalculator.js';
-import { evaluateNormalLuck } from '../../core/math/normalDist.js';
-import { evaluatePoissonBinomialLuck } from '../../core/math/meanReversion.js';
-import { useLanguage } from '../i18n/LanguageContext.jsx';
-import ImportModal from '../components/ImportModal.jsx';
-import LuckNormalChart from '../components/LuckNormalChart.jsx';
-import InfoTooltip from '../components/InfoTooltip.jsx';
+} from '../core/math/pmfCalculator.js';
+import { evaluateNormalLuck } from '../core/math/normalDist.js';
+import { evaluatePoissonBinomialLuck } from '../core/math/meanReversion.js';
+import { useLanguage } from './i18n/LanguageContext.jsx';
+import ImportModal from './components/ImportModal.jsx';
+import LuckNormalChart from './components/LuckNormalChart.jsx';
+import InfoTooltip from './components/InfoTooltip.jsx';
 import {
     CapturingRadianceCard,
     WeaponCalibrationCard,
     MeanReversionCard,
     Star5HistoryList,
-} from '../components/AnalysisCards.jsx';
+} from './components/AnalysisCards.jsx';
 
 function mergeCategoryWishes(existing = [], incoming = [], category) {
     if (typeof deduplicator.mergeWishLists === 'function') {
