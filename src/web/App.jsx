@@ -5,6 +5,7 @@ import {
     resetDashboardData,
 } from '../core/storage/wishRepository.js';
 import * as deduplicator from '../core/parser/deduplicator.js';
+import { exportWishesToExcel } from '../core/parser/excelExporter.js';
 import {
     analyzeCharacterProbabilityState,
     analyzeWeaponProbabilityState,
@@ -50,6 +51,21 @@ function normalizeLoadedState(raw) {
             : [],
         lastUpdated: raw?.lastUpdated || null,
     };
+}
+
+function getPullCostColorClass(actualAvg, theoryMean, count) {
+    if (
+        count <= 0 ||
+        !Number.isFinite(actualAvg) ||
+        !Number.isFinite(theoryMean) ||
+        theoryMean <= 0
+    ) {
+        return 'text-white';
+    }
+    if (Math.abs(actualAvg - theoryMean) < 0.05) {
+        return 'text-white';
+    }
+    return actualAvg < theoryMean ? 'text-emerald-300' : 'text-rose-400';
 }
 
 export default function App() {
@@ -140,6 +156,16 @@ export default function App() {
             });
 
             return normalizeLoadedState(saved);
+        });
+    };
+
+    const handleExportExcel = () => {
+        const { totalCount } = exportWishesToExcel(wishes);
+        setCardNotice({
+            itemKey: '__export__',
+            type: 'success',
+            placement: 'bottom',
+            text: t('exportSuccess', { count: totalCount.toLocaleString() }),
         });
     };
 
@@ -292,16 +318,26 @@ export default function App() {
         const charProbState = analyzeCharacterProbabilityState(charWishes, manualRadianceIds);
         const charStar5 = charWishes.filter((w) => w.rarity === 5);
         const charFeaturedCount = charStar5.filter((w) => w.isFeatured).length;
+        const charCompletedPulls = Math.max(0, charWishes.length - charProbState.currentPity5);
+        let charFeaturedCompletedPulls = 0;
+        for (let i = charWishes.length - 1; i >= 0; i--) {
+            if (charWishes[i].rarity === 5 && charWishes[i].isFeatured) {
+                charFeaturedCompletedPulls = i + 1;
+                break;
+            }
+        }
+        const charPullsForChart =
+            chartMode === 'all5' ? charCompletedPulls : charFeaturedCompletedPulls;
         const charAcquiredForChart = chartMode === 'all5' ? charStar5.length : charFeaturedCount;
         const charLuck = evaluateNormalLuck(
             'character',
-            charWishes.length,
+            charPullsForChart,
             charAcquiredForChart,
             chartMode
         );
         const charTargetTheoryLuck = evaluateNormalLuck(
             'character',
-            charWishes.length,
+            charFeaturedCompletedPulls,
             charFeaturedCount,
             'featured5'
         );
@@ -317,16 +353,29 @@ export default function App() {
             weaponLossOffset
         );
         const wepStar5 = wepWishes.filter((w) => w.rarity === 5);
+        const wepCompletedPulls = Math.max(0, wepWishes.length - wepProbState.currentPity5);
+        let wepTrailingNonTargetPulls = 0;
+        for (let i = wepProbState.taggedStar5List.length - 1; i >= 0; i--) {
+            const entry = wepProbState.taggedStar5List[i];
+            if (entry.pullOutcome === '반천' || entry.pullOutcome === '확천') break;
+            wepTrailingNonTargetPulls += Number(entry.pity) || 0;
+        }
+        const wepFeaturedCompletedPulls =
+            wepProbState.targetWins > 0
+                ? Math.max(0, wepCompletedPulls - wepTrailingNonTargetPulls)
+                : 0;
+        const wepPullsForChart =
+            chartMode === 'all5' ? wepCompletedPulls : wepFeaturedCompletedPulls;
         const wepAcquiredForChart = chartMode === 'all5' ? wepStar5.length : wepProbState.targetWins;
         const wepLuck = evaluateNormalLuck(
             'weapon',
-            wepWishes.length,
+            wepPullsForChart,
             wepAcquiredForChart,
             chartMode
         );
         const wepTargetTheoryLuck = evaluateNormalLuck(
             'weapon',
-            wepWishes.length,
+            wepFeaturedCompletedPulls,
             wepProbState.targetWins,
             'featured5'
         );
@@ -342,7 +391,8 @@ export default function App() {
             if (stdWishes[i].rarity === 5) break;
             stdCurrentPity++;
         }
-        const stdLuck = evaluateNormalLuck('standard', stdWishes.length, stdStar5.length, 'all5');
+        const stdCompletedPulls = Math.max(0, stdWishes.length - stdCurrentPity);
+        const stdLuck = evaluateNormalLuck('standard', stdCompletedPulls, stdStar5.length, 'all5');
         const stdTaggedList = stdStar5.map((item, idx) => ({
             ...item,
             itemKey: String(item.uid || item.id || `${item.time}_${item.name}_${idx}`),
@@ -367,10 +417,11 @@ export default function App() {
                         : t('statusFiftyFifty'),
                 isGuaranteedStatus: charProbState.isGuaranteed,
                 next10Pulls5StarRate: charProbState.next10Pulls5StarRate,
-                avgPer5Star: charStar5.length > 0 ? charWishes.length / charStar5.length : 0,
+                avgPer5Star: charStar5.length > 0 ? charCompletedPulls / charStar5.length : 0,
                 theory5StarMean: charDist.mean,
                 targetCount: charFeaturedCount,
-                avgPerTarget: charFeaturedCount > 0 ? charWishes.length / charFeaturedCount : 0,
+                avgPerTarget:
+                    charFeaturedCount > 0 ? charFeaturedCompletedPulls / charFeaturedCount : 0,
                 targetTheoryMean: charTargetTheoryLuck.theoreticalMean,
                 luck: charLuck,
                 reversion: charReversion,
@@ -391,11 +442,13 @@ export default function App() {
                         : t('statusFiftyFifty'),
                 isGuaranteedStatus: wepProbState.isFeaturedWeaponGuaranteed,
                 next10Pulls5StarRate: wepProbState.next10Pulls5StarRate,
-                avgPer5Star: wepStar5.length > 0 ? wepWishes.length / wepStar5.length : 0,
+                avgPer5Star: wepStar5.length > 0 ? wepCompletedPulls / wepStar5.length : 0,
                 theory5StarMean: wepDist.mean,
                 targetCount: wepProbState.targetWins,
                 avgPerTarget:
-                    wepProbState.targetWins > 0 ? wepWishes.length / wepProbState.targetWins : 0,
+                    wepProbState.targetWins > 0
+                        ? wepFeaturedCompletedPulls / wepProbState.targetWins
+                        : 0,
                 targetTheoryMean: wepTargetTheoryLuck.theoreticalMean,
                 luck: wepLuck,
                 reversion: wepReversion,
@@ -412,10 +465,10 @@ export default function App() {
                 pityStatusLabel: t('statusStandard'),
                 isGuaranteedStatus: false,
                 next10Pulls5StarRate: getNext10Pulls5StarRate('standard', stdCurrentPity),
-                avgPer5Star: stdStar5.length > 0 ? stdWishes.length / stdStar5.length : 0,
+                avgPer5Star: stdStar5.length > 0 ? stdCompletedPulls / stdStar5.length : 0,
                 theory5StarMean: stdDist.mean,
                 targetCount: stdStar5.length,
-                avgPerTarget: stdStar5.length > 0 ? stdWishes.length / stdStar5.length : 0,
+                avgPerTarget: stdStar5.length > 0 ? stdCompletedPulls / stdStar5.length : 0,
                 targetTheoryMean: stdDist.mean,
                 luck: stdLuck,
                 taggedStar5Items: stdTaggedList,
@@ -429,6 +482,17 @@ export default function App() {
     const totalAllPulls =
         wishes.character.length + wishes.weapon.length + wishes.standard.length;
 
+    const avgPityColorClass = getPullCostColorClass(
+        current.avgPer5Star,
+        current.theory5StarMean,
+        current.star5Count
+    );
+    const featuredAvgColorClass = getPullCostColorClass(
+        current.avgPerTarget,
+        current.targetTheoryMean,
+        current.targetCount
+    );
+
     return (
         <div className="min-h-screen bg-[#151824] text-slate-100">
             {/* 상단 네비게이션 헤더 */}
@@ -436,9 +500,9 @@ export default function App() {
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3.5 sm:px-6 sm:py-4">
                     <div className="min-w-0">
                         <div className="flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#4e7cff]/20 text-sm font-extrabold text-[#7aa2ff] sm:h-8 sm:w-8 sm:text-base">
-                ✦
-              </span>
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#4e7cff]/20 text-sm font-extrabold text-[#7aa2ff] sm:h-8 sm:w-8 sm:text-base">
+                                ✦
+                            </span>
                             <h1 className="break-keep text-base font-extrabold tracking-tight text-white sm:text-xl">
                                 <span className="sm:hidden">{t('appTitleShort')}</span>
                                 <span className="hidden sm:inline">{t('appTitleFull')}</span>
@@ -454,7 +518,18 @@ export default function App() {
                         </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        {/* 초기화 버튼: 오클릭 방지를 위해 언어 설정 왼쪽에 이격 배치 */}
+                        {totalAllPulls > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleResetAll}
+                                className="mr-1.5 whitespace-nowrap rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-400 transition hover:border-rose-400/60 hover:bg-rose-500/20 hover:text-rose-300 sm:mr-2.5"
+                            >
+                                {t('resetBtn')}
+                            </button>
+                        )}
+
                         {/* 언어 선택 드롭다운 */}
                         <select
                             aria-label="Language"
@@ -472,12 +547,13 @@ export default function App() {
                         {totalAllPulls > 0 && (
                             <button
                                 type="button"
-                                onClick={handleResetAll}
-                                className="whitespace-nowrap rounded-xl border border-[#323952] bg-[#22273a] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-[#2c324a] hover:text-white"
+                                onClick={handleExportExcel}
+                                className="whitespace-nowrap rounded-xl border border-[#323952] bg-[#22273a] px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-[#2c324a] hover:text-emerald-200"
                             >
-                                {t('resetBtn')}
+                                {t('exportBtn')}
                             </button>
                         )}
+
                         <button
                             type="button"
                             onClick={() => setIsImportOpen(true)}
@@ -514,9 +590,9 @@ export default function App() {
                                         isSelected ? 'bg-black/25 text-white' : 'bg-[#151824] text-slate-300'
                                     }`}
                                 >
-                  {tabInfo.totalPulls.toLocaleString()}
+                                    {tabInfo.totalPulls.toLocaleString()}
                                     {t('pullUnit')}
-                </span>
+                                </span>
                             </button>
                         );
                     })}
@@ -539,8 +615,8 @@ export default function App() {
                         <p className="mt-2.5 text-xl font-extrabold text-white sm:text-2xl">
                             {current.totalPulls.toLocaleString()}{' '}
                             <span className="text-xs font-normal text-slate-300 sm:text-sm">
-                {t('pullUnit')}
-              </span>
+                                {t('pullUnit')}
+                            </span>
                         </p>
                     </div>
 
@@ -564,14 +640,14 @@ export default function App() {
                                         : 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
                                 }`}
                             >
-                {current.pityStatusLabel}
-              </span>
+                                {current.pityStatusLabel}
+                            </span>
                         </div>
                         <p className="mt-2.5 text-xl font-extrabold text-amber-300 sm:text-2xl">
                             {current.currentPity5}{' '}
                             <span className="text-xs font-normal text-slate-400 sm:text-sm">
-                / {current.hardPity5}
-              </span>
+                                / {current.hardPity5}
+                            </span>
                         </p>
                     </div>
 
@@ -587,7 +663,7 @@ export default function App() {
                                 align="left"
                             />
                         </div>
-                        <p className="mt-2.5 text-xl font-extrabold text-white sm:text-2xl">
+                        <p className={`mt-2.5 text-xl font-extrabold sm:text-2xl ${avgPityColorClass}`}>
                             {current.star5Count > 0
                                 ? `${current.avgPer5Star.toFixed(1)}${t('pullUnit')}`
                                 : '-'}
@@ -620,7 +696,7 @@ export default function App() {
                                 })}
                             </p>
                         ) : (
-                            <p className="mt-2.5 text-xl font-extrabold text-emerald-300 sm:text-2xl">
+                            <p className={`mt-2.5 text-xl font-extrabold sm:text-2xl ${featuredAvgColorClass}`}>
                                 {current.targetCount > 0
                                     ? `${current.avgPerTarget.toFixed(1)}${t('pullUnit')}`
                                     : '-'}
