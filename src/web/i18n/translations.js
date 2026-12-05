@@ -36,6 +36,10 @@ export const TRANSLATIONS = {
         faq2A: '게임 메모리나 클라이언트 파일을 전혀 변조하지 않고 인게임 웹뷰와 동일한 공식 API 읽기 요청만 수행하므로 안전합니다. 모든 기원 데이터는 외부 서버가 아닌 현재 브라우저의 로컬 저장소(localStorage)에만 보관됩니다.',
         faq3Q: '6개월 이전의 과거 기록도 불러올 수 있나요?',
         faq3A: '호요버스 서버 정책상 6개월이 지난 기원 기록은 API에서 조회되지 않습니다. 과거에 Paimon.moe에서 내보낸 백업 엑셀(.xlsx) 파일이 있다면 상단의 [Paimon.moe 엑셀 가져오기] 탭에서 업로드하여 기존 데이터와 중복 없이 병합할 수 있습니다.',
+        faq4Q: '운 지표와 별빛포착 확률은 어떤 기준으로 계산되나요?',
+        faq4A: '원신의 소프트천장 규칙과 신빙성 높은 별빛포착 모델(메인 화면 별빛포착 카운터 우측에 명시)을 기반으로 뽑기운과 천장운을 계산합니다. 무기 기원의 경우 사용자가 직접 과거 기록의 궤도 설정 여부를 지정할 수 있으며, 이를 반영해 운 지표를 계산합니다.',
+        faq5Q: '광고 쿠키 사용 및 공식 서비스와의 관계가 궁금합니다.',
+        faq5A: 'Genshin Lucks는 원신 및 호요버스(HoYoverse)와 무관한 비공식 통계 도구입니다. 기원 기록 보관과 설정 유지를 위해 브라우저 로컬 저장소(localStorage)를 사용하며, 향후 광고가 게재될 경우 맞춤형 또는 일반 광고 제공을 위해 브라우저 쿠키가 활용될 수 있습니다.',
         modalStep3: 'PC에서 원신을 실행하고 인게임 [기원] → [기록] 페이지를 엽니다.',
         modalStep4: '기원 기록 목록이 화면에 완전히 로딩될 때까지 기다립니다.',
         modalStep5Before: '윈도우 키를 누르고 ',
@@ -212,6 +216,10 @@ export const TRANSLATIONS = {
         faq2A: 'It is safe because it never modifies game files or memory—it only makes the same read-only API requests as the in-game webview. All wish data stays solely in your browser’s localStorage and is never sent to any external server.',
         faq3Q: 'Can I import wish history older than 6 months?',
         faq3A: 'Due to HoYoverse server limits, records older than 6 months are unavailable via API. If you have a backup Excel (.xlsx) exported from Paimon.moe, upload it under the [Import Paimon.moe Excel] tab to merge it cleanly.',
+        faq4Q: 'How are luck metrics and Capturing Radiance odds calculated?',
+        faq4A: 'Luck and pity metrics are calculated using Genshin Impact’s soft pity rules and a credible Capturing Radiance model (noted next to the Capturing Radiance counter on the main screen). For weapon banners, you can manually set whether past pulls had a charted course to refine your luck metrics.',
+        faq5Q: 'How are advertising cookies used, and is this affiliated with the official game?',
+        faq5A: 'Genshin Lucks is an unofficial statistics tool and is not affiliated with Genshin Impact or HoYoverse. It uses browser localStorage to store wish data and preferences, and browser cookies may be used to serve personalized or non-personalized ads if advertisements are displayed.',
         modalStep3: 'Launch Genshin Impact on PC and open [Wish] → [History] in-game.',
         modalStep4: 'Wait until the wish history list finishes loading completely.',
         modalStep5Before: 'Press the Windows key, search for ',
@@ -388,6 +396,10 @@ export const TRANSLATIONS = {
         faq2A: '不会修改任何游戏内存或客户端文件，仅执行与游戏内网页相同的只读请求，因此非常安全。所有抽卡数据仅保存在当前浏览器的 localStorage 中，不会上传至任何外部服务器。',
         faq3Q: '可以导入超过 6 个月的历史记录吗？',
         faq3A: '受限于官方接口策略，超过 6 个月的记录无法直接拉取。如果您之前在 Paimon.moe 导出过 Excel (.xlsx) 备份文件，可在上方【导入 Paimon.moe Excel】标签页上传并合并。',
+        faq4Q: '抽卡运气指标与捕获明光概率是如何计算的？',
+        faq4A: '基于《原神》的软保底规则与可信的捕获明光模型（主界面捕获明光计数器右侧有说明）计算抽卡运气与保底运气。对于武器祈愿，您也可以手动设置历史记录的定轨状态，从而更准确地计算运气指标。',
+        faq5Q: '广告 Cookie 的使用以及与官方服务的关系是什么？',
+        faq5A: 'Genshin Lucks 是与《原神》及 HoYoverse 无关的非官方统计工具。本工具使用浏览器本地存储（localStorage）保存抽卡记录与设置，若后续展示广告，可能会使用浏览器 Cookie 以提供个性化或普通广告。',
         modalStep3: '在 PC 上启动《原神》，打开游戏内【祈愿】→【历史记录】页面。',
         modalStep4: '等待抽卡历史记录列表完全加载出来。',
         modalStep5Before: '按下 Windows 键，搜索并运行 ',
@@ -469,7 +481,7 @@ export const TRANSLATIONS = {
         radianceNextGuaranteedTooltip: '上次歪常驻触发大保底 (100%)',
         radianceNextBonusTooltip: ({ bonus }) => `基础小保底 50% + 明光加成 ${bonus}%p`,
         radianceStep9Tooltip: '9层：触发概率 100%（必出）',
-        radianceStepTooltip: ({ step, pct }) => `${step}层：触发概率 ${pct}%`,
+        radianceStepTooltip: ({ step, pct }) => `${step}层：触发確率 ${pct}%`,
 
         orbitTitle: '神铸定轨计数',
         orbitGuideTooltip:
@@ -485,7 +497,7 @@ export const TRANSLATIONS = {
         winRateCharEmptyTooltip:
             '结合每次小保底时的捕获明光层数概率，通过泊松二项分布评估您的胜率运气。',
         winRateWepEmptyTooltip:
-            '排除大保底后，按每次小保底实际概率（基础 37.5% / 歪常驻继承UP必出时 50%）评估目标武器运气。',
+            '排除大保底后，按每次小保底实际概率（基础 37.5% / 歪常駐继承UP必出时 50%）评估目标武器运气。',
         winRateCharSummaryTooltip: ({ expWins, expRate, wins, rankText }) =>
             `泊松二项分布分析：结合历次明光层数概率的期望胜场为 ${expWins} 次（${expRate}%），实际 ${wins} 次处于同条件${rankText}。`,
         winRateWepSummaryTooltip: ({ attempts, expWins, wins, rankText }) =>
@@ -564,6 +576,10 @@ export const TRANSLATIONS = {
         faq2A: 'ゲームメモリやクライアントファイルを一切改変せず、ゲーム内画面と同じ公式APIの読み取りリクエストのみを行うため安全です。データは外部サーバーには送信されず、ブラウザのlocalStorageにのみ保存されます。',
         faq3Q: '6ヶ月より前の過去履歴も読み込めますか？',
         faq3A: 'HoYoverseサーバーの仕様上、6ヶ月を超えた履歴はAPIから取得できません。過去にPaimon.moeから書き出したバックアップExcel（.xlsx）がある場合は、上部の【Paimon.moe Excel読込】タブからアップロードして統合できます。',
+        faq4Q: '運指標や掴みし明光の確率はどのような基準で計算されますか？',
+        faq4A: '原神のソフト天井仕様と信頼性の高い掴みし明光モデル（メイン画面の掴みし明光カウンター右側に記載）をもとに、ガチャ運や天井運を計算します。武器祈願では過去の命定（軌定）設定の有無を手動で指定でき、それを反映して運指標を算出します。',
+        faq5Q: '広告Cookieの利用や公式サービスとの関係について教えてください。',
+        faq5A: 'Genshin Lucksは原神およびHoYoverseとは関係のない非公式統計ツールです。祈願履歴や設定の保持にブラウザのローカルストレージ（localStorage）を使用しており、今後広告が掲載される場合、パーソナライズド広告または通常広告の配信のためにブラウザCookieが使用されることがあります。',
         modalStep3: 'PCで原神を起動し、ゲーム内の【祈願】→【履歴】ページを開きます。',
         modalStep4: '祈願履歴の一覧が完全に読み込まれるまで待ちます。',
         modalStep5Before: 'Windowsキーを押して ',
